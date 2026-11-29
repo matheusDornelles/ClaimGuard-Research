@@ -4,6 +4,17 @@ The project intentionally does not download datasets automatically. Dataset host
 licenses, terms of use, image provenance, and citation requirements can change; record
 the exact version and access date in each experiment before processing data.
 
+## Research directory layout
+
+- `datasets/`: manifests and dataset protocol documentation.
+- `data/raw/`: original downloaded datasets. Keep these files read-only.
+- `data/processed/`: generated feature and prediction CSV files.
+- `artifacts/`: trained detector and fusion model files.
+- `reports/`: evaluation summaries and experiment output files.
+
+Runtime reports and the SQLite database remain in `data/`; the CIFAKE repository itself
+can remain outside the project at `C:\Datasets\CIFAKE`.
+
 ## Candidate sources
 
 - **CIFAKE**: real and synthetic image benchmark. Use its original dataset card or

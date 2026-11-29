@@ -15,4 +15,5 @@ data/raw/
 data/processed/
 artifacts/
 reports/
+datasets/*-manifest.csv
 .streamlit/secrets.toml
