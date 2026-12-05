@@ -48,6 +48,10 @@ Copy [`manifest.example.csv`](./manifest.example.csv) and provide one row per im
 | `split` | Explicit `train`, `validation`, or `test` split. |
 | `group_id` | Source-image/near-duplicate group; must not cross data splits. |
 
+Manifest validation rejects the same resolved path or byte-identical image in different
+splits. Use a shared `group_id` for near-duplicates such as resized or re-encoded copies
+and variants derived from the same source.
+
 For cross-generator evaluation, select one generator family for the test split and keep
 it out of training. Include real and manipulated images in each split. The detector
 training command requires `--heldout-generator` and enforces the held-out-generator

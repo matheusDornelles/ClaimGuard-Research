@@ -20,6 +20,11 @@ analyze_tab, history_tab, methods_tab = st.tabs(
     ["Analyze image", "Research history", "Method notes"]
 )
 
+
+def clear_latest_report() -> None:
+    st.session_state.pop("latest_report", None)
+
+
 with analyze_tab:
     st.warning(
         "Use public benchmark data only. Do not upload personal claim photos. "
@@ -28,6 +33,7 @@ with analyze_tab:
     uploaded = st.file_uploader(
         "Select an image",
         type=["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"],
+        on_change=clear_latest_report,
         max_upload_size=max(
             1,
             (settings.max_upload_bytes + 1024 * 1024 - 1) // (1024 * 1024),
@@ -36,6 +42,7 @@ with analyze_tab:
     if uploaded is not None:
         st.image(uploaded, caption=uploaded.name, width=420)
         if st.button("Run agents", type="primary"):
+            clear_latest_report()
             try:
                 report = analyze_and_store(
                     uploaded.getvalue(),
@@ -54,7 +61,9 @@ with analyze_tab:
         report = AnalysisReport.model_validate(report_data)
         st.subheader("Decision")
         if report.manipulation_probability is None:
-            st.info("Abstained: no calibrated fusion model is configured.")
+            decision = report.agents.get("decision")
+            reason = decision.evidence[0] if decision and decision.evidence else None
+            st.info(reason or "The analysis did not produce a manipulation probability.")
         else:
             st.metric(
                 "Calibrated AI-manipulation probability", f"{report.manipulation_probability:.1%}"

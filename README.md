@@ -28,6 +28,10 @@ whether a claim is fraudulent.
 See [the architecture](docs/architecture.md), [dataset protocol](datasets/README.md),
 and [paper outline](docs/paper_outline.md).
 
+The [CS 500 cross-media pilot](research/README.md) evaluates local repetition on
+images, music, video, and writing. It includes the measured results, reproducibility
+code, [manuscript](research/CS500-preprint.pdf), and [defense slides](research/CS500-defense.pdf).
+
 ## Setup (Windows PowerShell)
 
 Use Python 3.11 or 3.12. Install the research stack:

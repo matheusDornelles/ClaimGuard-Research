@@ -17,7 +17,7 @@ def _write_manifest(path: Path, group_test: str = "g-test") -> None:
         ("test.jpg", "ai_edited", "fixture", "model-b", "test", group_test),
     ]
     for filename, *_ in rows:
-        (path.parent / filename).write_bytes(b"fixture")
+        (path.parent / filename).write_bytes(filename.encode())
     with path.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow(["image_path", "label", "dataset", "generator", "split", "group_id"])
@@ -39,6 +39,18 @@ def test_manifest_rejects_group_leakage(tmp_path: Path) -> None:
         load_manifest(manifest)
 
 
+@pytest.mark.parametrize("same_path", [False, True])
+def test_manifest_rejects_duplicate_images_across_splits(tmp_path: Path, same_path: bool) -> None:
+    manifest = tmp_path / "manifest.csv"
+    _write_manifest(manifest)
+    if same_path:
+        manifest.write_text(manifest.read_text().replace("test.jpg", "real.jpg"))
+    else:
+        (tmp_path / "test.jpg").write_bytes((tmp_path / "real.jpg").read_bytes())
+    with pytest.raises(ValueError, match="Data leakage"):
+        load_manifest(manifest, require_files=not same_path)
+
+
 def test_binary_metrics_return_all_requested_rates() -> None:
     metrics = binary_metrics([0, 0, 1, 1], [0.1, 0.4, 0.6, 0.9])
     assert metrics["accuracy"] == 1.0
@@ -58,7 +70,7 @@ def test_collect_predictions_runs_agents_for_manifest(tmp_path: Path, png_bytes:
         ("edited.png", "ai_edited", "generator-b", "test", "edited-group"),
     ]
     for filename, *_ in records:
-        (tmp_path / filename).write_bytes(png_bytes)
+        (tmp_path / filename).write_bytes(png_bytes + filename.encode())
     with manifest.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerow(["image_path", "label", "dataset", "generator", "split", "group_id"])

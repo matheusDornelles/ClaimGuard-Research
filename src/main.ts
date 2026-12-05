@@ -132,7 +132,10 @@ dropZone.addEventListener("drop", (event) => {
   if (file) void inspectFile(file);
 });
 
+let latestInspection = 0;
+
 async function inspectFile(file: File): Promise<void> {
+  const inspection = ++latestInspection;
   clearNotice();
   resultCard.hidden = true;
 
@@ -160,18 +163,19 @@ async function inspectFile(file: File): Promise<void> {
     const reader = await Reader.fromBlob(c2pa, file.type, file);
 
     if (!reader) {
-      showNoCredentials();
+      if (inspection === latestInspection) showNoCredentials();
       return;
     }
 
     try {
       const store = await reader.manifestStore();
       const manifest = await reader.activeManifest();
-      showCredentials(store, manifest, file.name);
+      if (inspection === latestInspection) showCredentials(store, manifest, file.name);
     } finally {
       await reader.free();
     }
   } catch (error) {
+    if (inspection !== latestInspection) return;
     const detail = error instanceof Error ? error.message : "An unexpected error occurred.";
     showNotice(`Could not inspect this image. ${detail}`, "error");
   }

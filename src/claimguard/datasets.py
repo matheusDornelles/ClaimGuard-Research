@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -33,8 +34,7 @@ def load_manifest(manifest_path: Path, require_files: bool = True) -> list[Datas
         rows: list[DatasetRow] = []
         for line_number, raw in enumerate(reader, start=2):
             image_path = Path(raw["image_path"].strip())
-            if not image_path.is_absolute():
-                image_path = (manifest_path.parent / image_path).resolve()
+            image_path = (manifest_path.parent / image_path).resolve()
             label = raw["label"].strip().lower()
             split = raw["split"].strip().lower()
             dataset = raw["dataset"].strip()
@@ -55,7 +55,36 @@ def load_manifest(manifest_path: Path, require_files: bool = True) -> list[Datas
     if not rows:
         raise ValueError("Dataset manifest contains no image rows.")
     _validate_splits(rows)
+    _validate_image_identity(rows, require_files)
     return rows
+
+
+def _validate_image_identity(rows: list[DatasetRow], require_files: bool) -> None:
+    seen_paths: dict[Path, str] = {}
+    seen_digests: dict[bytes, DatasetRow] = {}
+    for row in rows:
+        previous_split = seen_paths.get(row.image_path)
+        if previous_split is not None:
+            if previous_split != row.split:
+                raise ValueError(
+                    f"Data leakage: {row.image_path} appears in both "
+                    f"{previous_split!r} and {row.split!r}."
+                )
+            continue
+        seen_paths[row.image_path] = row.split
+        if not require_files:
+            continue
+
+        digest = hashlib.sha256()
+        with row.image_path.open("rb") as image:
+            for chunk in iter(lambda: image.read(1024 * 1024), b""):
+                digest.update(chunk)
+        previous = seen_digests.setdefault(digest.digest(), row)
+        if previous.split != row.split:
+            raise ValueError(
+                f"Data leakage: {previous.image_path} ({previous.split}) and "
+                f"{row.image_path} ({row.split}) have identical bytes."
+            )
 
 
 def _validate_splits(rows: list[DatasetRow]) -> None:
